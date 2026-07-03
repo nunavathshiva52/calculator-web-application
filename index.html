@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkillCraft Technology — Calculator</title>
+<style>
+  :root{
+    --blueprint: #0e2a4a;
+    --blueprint-line: #1c4a7a;
+    --paper: #eef3f8;
+    --ink: #0e2a4a;
+    --accent: #ff6a3d;
+    --key: #ffffff;
+    --key-shadow: #c7d4e0;
+    --op-key: #143b63;
+    --op-key-text: #eef3f8;
+    --display-bg: #0e2a4a;
+    --display-text: #d9ecff;
+    --mono: 'JetBrains Mono', 'Courier New', monospace;
+    --sans: 'Inter', 'Segoe UI', sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background:
+      linear-gradient(var(--blueprint-line) 1px, transparent 1px) 0 0 / 28px 28px,
+      linear-gradient(90deg, var(--blueprint-line) 1px, transparent 1px) 0 0 / 28px 28px,
+      var(--blueprint);
+    background-blend-mode: normal;
+    font-family: var(--sans);
+    padding: 24px;
+  }
+
+  .rig {
+    position: relative;
+    width: 340px;
+  }
+
+  .label {
+    position: absolute;
+    top: -34px;
+    left: 4px;
+    color: #9dc2ea;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+
+  .label span {
+    color: var(--accent);
+  }
+
+  .calculator {
+    background: var(--paper);
+    border-radius: 6px;
+    padding: 18px;
+    box-shadow:
+      0 30px 60px -20px rgba(0,0,0,0.6),
+      0 0 0 1px rgba(255,255,255,0.05);
+    position: relative;
+  }
+
+  .calculator::before {
+    content: '';
+    position: absolute;
+    top: 10px; left: 10px; right: 10px; bottom: 10px;
+    border: 1px dashed rgba(14,42,74,0.15);
+    border-radius: 3px;
+    pointer-events: none;
+  }
+
+  .display {
+    background: var(--display-bg);
+    border-radius: 4px;
+    padding: 20px 16px 14px;
+    margin-bottom: 14px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .display::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(255,255,255,0.02) 0px,
+      rgba(255,255,255,0.02) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    pointer-events: none;
+  }
+
+  .expression {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: #6f9bc7;
+    min-height: 16px;
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    letter-spacing: 0.5px;
+  }
+
+  .result {
+    font-family: var(--mono);
+    font-size: 40px;
+    font-weight: 500;
+    color: var(--display-text);
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 6px;
+    letter-spacing: 1px;
+  }
+
+  .result.error {
+    color: var(--accent);
+    font-size: 24px;
+  }
+
+  .keys {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  button {
+    border: none;
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 17px;
+    padding: 16px 0;
+    cursor: pointer;
+    background: var(--key);
+    color: var(--ink);
+    box-shadow: 0 2px 0 var(--key-shadow);
+    transition: transform 0.06s ease, box-shadow 0.06s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:active {
+    transform: translateY(2px);
+    box-shadow: 0 0 0 var(--key-shadow);
+  }
+
+  button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  button.op {
+    background: var(--op-key);
+    color: var(--op-key-text);
+    box-shadow: 0 2px 0 #0a2542;
+  }
+
+  button.op:active {
+    box-shadow: 0 0 0 #0a2542;
+  }
+
+  button.func {
+    background: #dce6f0;
+    color: var(--ink);
+    box-shadow: 0 2px 0 #b7c6d6;
+  }
+
+  button.func:active {
+    box-shadow: 0 0 0 #b7c6d6;
+  }
+
+  button.equals {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 2px 0 #c94f28;
+    grid-row: span 2;
+  }
+
+  button.equals:active {
+    box-shadow: 0 0 0 #c94f28;
+  }
+
+  button.zero {
+    grid-column: span 2;
+  }
+
+  .footer-note {
+    margin-top: 12px;
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: rgba(14,42,74,0.35);
+    text-transform: uppercase;
+  }
+</style>
+</head>
+<body>
+
+<div class="rig">
+  <div class="label">Unit <span>04</span> / Arithmetic Module</div>
+  <div class="calculator">
+    <div class="display">
+      <div class="expression" id="expression">&nbsp;</div>
+      <div class="result" id="result">0</div>
+    </div>
+
+    <div class="keys">
+      <button class="func" data-action="clear">AC</button>
+      <button class="func" data-action="delete">DEL</button>
+      <button class="func" data-action="percent">%</button>
+      <button class="op" data-action="divide">÷</button>
+
+      <button class="digit" data-digit="7">7</button>
+      <button class="digit" data-digit="8">8</button>
+      <button class="digit" data-digit="9">9</button>
+      <button class="op" data-action="multiply">×</button>
+
+      <button class="digit" data-digit="4">4</button>
+      <button class="digit" data-digit="5">5</button>
+      <button class="digit" data-digit="6">6</button>
+      <button class="op" data-action="subtract">−</button>
+
+      <button class="digit" data-digit="1">1</button>
+      <button class="digit" data-digit="2">2</button>
+      <button class="digit" data-digit="3">3</button>
+      <button class="op" data-action="add">+</button>
+
+      <button class="digit zero" data-digit="0">0</button>
+      <button class="digit" data-digit=".">.</button>
+      <button class="equals" data-action="equals">=</button>
+    </div>
+  </div>
+  <div class="footer-note">SkillCraft Technology · Calc Engine v1.0</div>
+</div>
+
+<script>
+(function () {
+  const expressionEl = document.getElementById('expression');
+  const resultEl = document.getElementById('result');
+
+  // ---- State ----
+  // tokens is an array like ["12", "+", "3.5"]
+  let tokens = [];
+  let currentInput = '0';
+  let justEvaluated = false;
+
+  const OP_SYMBOLS = {
+    add: '+',
+    subtract: '−',
+    multiply: '×',
+    divide: '÷'
+  };
+
+  const OP_FUNCS = {
+    add: (a, b) => a + b,
+    subtract: (a, b) => a - b,
+    multiply: (a, b) => a * b,
+    divide: (a, b) => {
+      if (b === 0) throw new Error('DIV0');
+      return a / b;
+    }
+  };
+
+  // ---- Rendering ----
+  function formatNumber(num) {
+    if (!isFinite(num)) throw new Error('OVERFLOW');
+    // Avoid float noise like 0.1 + 0.2 = 0.30000000000000004
+    let str = parseFloat(num.toPrecision(12)).toString();
+    if (str.length > 14) {
+      str = num.toExponential(6);
+    }
+    return str;
+  }
+
+  function render() {
+    expressionEl.textContent = tokens.length
+      ? tokens.join(' ') + ' '
+      : '\u00A0';
+    resultEl.textContent = currentInput;
+    resultEl.classList.remove('error');
+  }
+
+  function renderError(message) {
+    resultEl.textContent = message;
+    resultEl.classList.add('error');
+  }
+
+  // ---- Input parsing / handling ----
+  function inputDigit(d) {
+    if (justEvaluated) {
+      tokens = [];
+      currentInput = '0';
+      justEvaluated = false;
+    }
+    if (d === '.') {
+      if (currentInput.includes('.')) return;
+      currentInput += '.';
+    } else {
+      currentInput = currentInput === '0' ? d : currentInput + d;
+    }
+    render();
+  }
+
+  function inputOperator(action) {
+    justEvaluated = false;
+    // If last token was an operator, replace it (avoid "5 + + 3")
+    if (tokens.length && typeof tokens[tokens.length - 1] === 'string' && isOperatorSymbol(tokens[tokens.length - 1])) {
+      tokens[tokens.length - 1] = OP_SYMBOLS[action];
+    } else {
+      tokens.push(currentInput);
+      tokens.push(OP_SYMBOLS[action]);
+    }
+    currentInput = '0';
+    render();
+  }
+
+  function isOperatorSymbol(sym) {
+    return Object.values(OP_SYMBOLS).includes(sym);
+  }
+
+  function symbolToAction(sym) {
+    return Object.keys(OP_SYMBOLS).find(key => OP_SYMBOLS[key] === sym);
+  }
+
+  function clearAll() {
+    tokens = [];
+    currentInput = '0';
+    justEvaluated = false;
+    render();
+  }
+
+  function deleteLast() {
+    if (justEvaluated) {
+      clearAll();
+      return;
+    }
+    if (currentInput.length > 1) {
+      currentInput = currentInput.slice(0, -1);
+    } else if (tokens.length && isOperatorSymbol(tokens[tokens.length - 1])) {
+      tokens.pop();
+      currentInput = tokens.pop() || '0';
+    } else {
+      currentInput = '0';
+    }
+    render();
+  }
+
+  function percent() {
+    try {
+      const val = parseFloat(currentInput);
+      if (isNaN(val)) throw new Error('SYNTAX');
+      currentInput = formatNumber(val / 100);
+      render();
+    } catch (e) {
+      handleError(e);
+    }
+  }
+
+  // ---- Evaluation ----
+  function evaluate() {
+    try {
+      const fullTokens = [...tokens, currentInput];
+      if (fullTokens.length === 1) {
+        // nothing to evaluate, just show the number
+        currentInput = formatNumber(parseFloat(currentInput));
+        render();
+        return;
+      }
+      if (isOperatorSymbol(fullTokens[fullTokens.length - 1])) {
+        throw new Error('SYNTAX');
+      }
+
+      // Convert symbols to numbers/ops, apply standard precedence (× ÷ before + −)
+      let nums = [];
+      let ops = [];
+      for (let i = 0; i < fullTokens.length; i++) {
+        if (i % 2 === 0) {
+          const n = parseFloat(fullTokens[i]);
+          if (isNaN(n)) throw new Error('SYNTAX');
+          nums.push(n);
+        } else {
+          const action = symbolToAction(fullTokens[i]);
+          if (!action) throw new Error('SYNTAX');
+          ops.push(action);
+        }
+      }
+
+      // Pass 1: multiply/divide
+      for (let i = 0; i < ops.length; ) {
+        if (ops[i] === 'multiply' || ops[i] === 'divide') {
+          const val = OP_FUNCS[ops[i]](nums[i], nums[i + 1]);
+          nums.splice(i, 2, val);
+          ops.splice(i, 1);
+        } else {
+          i++;
+        }
+      }
+
+      // Pass 2: add/subtract
+      let acc = nums[0];
+      for (let i = 0; i < ops.length; i++) {
+        acc = OP_FUNCS[ops[i]](acc, nums[i + 1]);
+      }
+
+      const finalVal = formatNumber(acc);
+      tokens = [];
+      currentInput = finalVal;
+      justEvaluated = true;
+      render();
+    } catch (e) {
+      handleError(e);
+    }
+  }
+
+  function handleError(e) {
+    let msg = 'ERROR';
+    if (e.message === 'DIV0') msg = 'CANNOT DIVIDE BY ZERO';
+    else if (e.message === 'OVERFLOW') msg = 'OVERFLOW';
+    else if (e.message === 'SYNTAX') msg = 'SYNTAX ERROR';
+    renderError(msg);
+    tokens = [];
+    currentInput = '0';
+    justEvaluated = true;
+  }
+
+  // ---- Event wiring: buttons ----
+  document.querySelectorAll('button[data-digit]').forEach(btn => {
+    btn.addEventListener('click', () => inputDigit(btn.dataset.digit));
+  });
+
+  document.querySelectorAll('button[data-action]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const action = btn.dataset.action;
+      switch (action) {
+        case 'clear': clearAll(); break;
+        case 'delete': deleteLast(); break;
+        case 'percent': percent(); break;
+        case 'equals': evaluate(); break;
+        case 'add':
+        case 'subtract':
+        case 'multiply':
+        case 'divide':
+          inputOperator(action);
+          break;
+      }
+    });
+  });
+
+  // ---- Event wiring: keyboard ----
+  window.addEventListener('keydown', (e) => {
+    const key = e.key;
+
+    if (/^[0-9]$/.test(key)) {
+      inputDigit(key);
+      flashKey(`[data-digit="${key}"]`);
+      return;
+    }
+    if (key === '.') {
+      inputDigit('.');
+      flashKey('[data-digit="."]');
+      return;
+    }
+    if (key === '+') { inputOperator('add'); flashKey('[data-action="add"]'); return; }
+    if (key === '-') { inputOperator('subtract'); flashKey('[data-action="subtract"]'); return; }
+    if (key === '*') { inputOperator('multiply'); flashKey('[data-action="multiply"]'); return; }
+    if (key === '/') { e.preventDefault(); inputOperator('divide'); flashKey('[data-action="divide"]'); return; }
+    if (key === '%') { percent(); flashKey('[data-action="percent"]'); return; }
+    if (key === 'Enter' || key === '=') { evaluate(); flashKey('[data-action="equals"]'); return; }
+    if (key === 'Backspace') { deleteLast(); flashKey('[data-action="delete"]'); return; }
+    if (key === 'Escape') { clearAll(); flashKey('[data-action="clear"]'); return; }
+  });
+
+  function flashKey(selector) {
+    const el = document.querySelector(selector);
+    if (!el) return;
+    el.style.transform = 'translateY(2px)';
+    setTimeout(() => { el.style.transform = ''; }, 90);
+  }
+
+  render();
+})();
+</script>
+
+</body>
+</html>
